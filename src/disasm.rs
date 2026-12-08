@@ -10,7 +10,7 @@
 //! the best any static listing can do.
 //!
 //! ```
-//! use rsemu::cpu::w65c816::disasm::{Widths, disassemble};
+//! use rsemu_cpu_w65c816::disasm::{Widths, disassemble};
 //!
 //! let d = disassemble(0x00_8000, &[0xa9, 0x34, 0x12], Widths::NATIVE16);
 //! assert_eq!(format!("{d}"), "LDA #$1234");
@@ -18,8 +18,8 @@
 //! assert_eq!(format!("{d}"), "LDA #$34");
 //! ```
 
+use ::core::fmt;
 use alloc::vec::Vec;
-use core::fmt;
 
 use super::isa::{Insn, Mode, Op, decode};
 

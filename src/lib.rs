@@ -50,8 +50,8 @@
 //!
 //! ```
 //! use std::sync::Arc;
-//! use rsemu::core::space::{AddressSpace, RamStore, Region};
-//! use rsemu::cpu::w65c816::W65c816;
+//! use rsemu_core::space::{AddressSpace, RamStore, Region};
+//! use rsemu_cpu_w65c816::W65c816;
 //!
 //! // 64 KiB of RAM in bank 0: a reset vector at $fffc, then CLC; XCE;
 //! // REP #$20; LDA #$1234.
@@ -84,6 +84,33 @@
 //! oracle for the bus traces. No emulator source was consulted. See
 //! `docs/cpu/65816.md`.
 
+#![cfg(feature = "cpu-w65c816")]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+extern crate alloc;
+
+// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
+// moved out of the rsemu monolith and still names `crate::core::…`,
+// `crate::dev::…` and so on; these resolve those paths to the crates that
+// hold them now. Transitional: the paths can be rewritten to the direct form
+// at leisure.
+#[allow(unused_imports)]
+use rsemu_core as core;
+#[allow(unused_imports)]
+use rsemu_core::host;
+#[allow(unused_imports)]
+use rsemu_core::machine;
+#[allow(unused_imports)]
+pub(crate) mod cpu {
+    pub(crate) use crate as w65c816;
+}
+#[allow(unused_imports)]
+pub(crate) mod dev {
+    pub(crate) use rsemu_core::dev::*;
+    pub(crate) use rsemu_core::dt::fdt;
+}
+
 pub mod disasm;
 mod exec;
 pub mod gdb;
@@ -92,11 +119,11 @@ pub mod isa;
 #[cfg(test)]
 mod tests;
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{
     CycleGate, Device, DeviceClass, ExportId, Initiator, PropertySpec, RealizeCtx, ResetKind,
@@ -392,15 +419,15 @@ impl Default for Lines {
 impl Lines {
     /// `exc` codes, one per thing that enters the interrupt sequence; the
     /// emulation-mode sequence is the same code plus [`Lines::EXC_SOURCES`].
-    pub(super) const EXC_BRK: u32 = 0;
+    pub(crate) const EXC_BRK: u32 = 0;
     /// `COP`.
-    pub(super) const EXC_COP: u32 = 1;
+    pub(crate) const EXC_COP: u32 = 1;
     /// The `IRQB` pin.
-    pub(super) const EXC_IRQ: u32 = 2;
+    pub(crate) const EXC_IRQ: u32 = 2;
     /// The `NMIB` pin.
-    pub(super) const EXC_NMI: u32 = 3;
+    pub(crate) const EXC_NMI: u32 = 3;
     /// The `ABORTB` pin.
-    pub(super) const EXC_ABORT: u32 = 4;
+    pub(crate) const EXC_ABORT: u32 = 4;
     /// How many sources there are, and so the offset of the emulation half.
     const EXC_SOURCES: u32 = 5;
 
@@ -413,7 +440,7 @@ impl Lines {
     /// that keeps landing on the emulation vectors has dropped into
     /// emulation mode by accident.
     #[inline]
-    pub(super) fn count_sequence(&self, source: u32, emulation: bool) {
+    pub(crate) fn count_sequence(&self, source: u32, emulation: bool) {
         self.exceptions.count(if emulation {
             source + Lines::EXC_SOURCES
         } else {
@@ -1143,7 +1170,7 @@ pub fn schema() -> crate::machine::validate::ClassSchema {
 /// [`isa::TABLE`] so it cannot drift from what the interpreter implements.
 #[must_use]
 pub fn describe_isa() -> String {
-    use core::fmt::Write as _;
+    use ::core::fmt::Write as _;
     let mut out = String::new();
     for opcode in 0..=255u8 {
         let insn = isa::decode(opcode);

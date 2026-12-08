@@ -27,7 +27,7 @@
 //! Matrix*, cross-checked against Eyes & Lichty, *Programming the 65816*,
 //! chapter 18 and its instruction pages. No emulator source was consulted.
 
-use core::fmt;
+use ::core::fmt;
 
 /// How an instruction finds its operand.
 ///
