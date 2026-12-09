@@ -1,5 +1,10 @@
 # rsemu-cpu-w65c816
 
+[![CI](https://github.com/rsemu/rsemu-cpu-w65c816/actions/workflows/ci.yml/badge.svg)](https://github.com/rsemu/rsemu-cpu-w65c816/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rsemu-cpu-w65c816.svg)](https://crates.io/crates/rsemu-cpu-w65c816)
+[![docs.rs](https://img.shields.io/docsrs/rsemu-cpu-w65c816)](https://docs.rs/rsemu-cpu-w65c816)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 WDC 65C816 CPU core for the rsemu emulator.
 
 Part of [rsemu](https://github.com/rsemu/rsemu), a multiplatform emulator in
