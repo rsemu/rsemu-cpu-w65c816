@@ -2,10 +2,10 @@ use super::*;
 
 #[test]
 fn the_65816_map_reads_its_own_snapshot() {
-    use crate::core::device::Device;
-    use crate::core::state::{MachineShape, Migrations, Source, StateReader, StateWriter};
-    use crate::cpu::w65c816::{CLASS, Regs, W65c816};
+    use crate::{CLASS, Regs, W65c816};
     use alloc::vec::Vec;
+    use rsemu_core::device::Device;
+    use rsemu_core::state::{MachineShape, Migrations, Source, StateReader, StateWriter};
 
     assert_eq!(W65C816.packet_len(), 18);
     assert!(W65C816.check());

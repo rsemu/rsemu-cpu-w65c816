@@ -51,10 +51,10 @@
 //! `SingleStepTests/65816` (MIT) as the oracle. No emulator source was
 //! consulted.
 
-use crate::core::device::{Arbitration, CycleGate};
-use crate::core::sched::TickCursor;
-use crate::core::space::{AddressSpace, MemAttrs};
-use crate::core::value::Width;
+use rsemu_core::device::{Arbitration, CycleGate};
+use rsemu_core::sched::TickCursor;
+use rsemu_core::space::{AddressSpace, MemAttrs};
+use rsemu_core::value::Width;
 
 use super::isa::{Access, Insn, Mode, Op, decode};
 use super::{AccessTiming, BusCycle, Interrupt, Lines, Pins, Regs, flags};

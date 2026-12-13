@@ -9,11 +9,11 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{Arbitration, CycleGate, Device, ResetKind};
-use crate::core::props::Props;
-use crate::core::space::{AddressSpace, RamStore, Region, UnassignedPolicy};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync;
+use rsemu_core::device::{Arbitration, CycleGate, Device, ResetKind};
+use rsemu_core::props::Props;
+use rsemu_core::space::{AddressSpace, RamStore, Region, UnassignedPolicy};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync;
 
 use super::{AccessTiming, BusCycle, CLASS, Interrupt, Pins, Regs, W65c816, flags};
 
@@ -246,7 +246,7 @@ fn abort_rolls_back_the_registers_and_returns_to_the_aborted_opcode() {
 /// source, and keeps the emulation-mode ones apart. The reset is not counted.
 #[test]
 fn every_interrupt_sequence_is_counted_once_by_source_and_mode_for_the_exc_channel() {
-    let _exc = crate::core::trace::counting_exceptions();
+    let _exc = rsemu_core::trace::counting_exceptions();
     // BRK in emulation mode; its handler is a COP; that handler goes native
     // and waits on NOPs for an IRQ, an NMI and an ABORT in turn.
     let m = Machine::new(&[0x00, 0x00]);
@@ -594,25 +594,25 @@ machine "w65c816-test" {
 }
 "#;
 
-fn board(src: &str) -> crate::core::Result<crate::machine::Machine> {
+fn board(src: &str) -> rsemu_core::Result<rsemu_core::machine::Machine> {
     // INC $10; BRA -4, entered from the reset vector.
     let mut image = alloc::vec![0u8; 0x8000];
     image[..4].copy_from_slice(&[0xe6, 0x10, 0x80, 0xfc]);
     image[0x7ffc] = 0x00;
     image[0x7ffd] = 0x80;
     // The core's own family over the builtins (`rom`, `ram`).
-    let mut catalog = crate::machine::Catalog::new();
+    let mut catalog = rsemu_core::machine::Catalog::new();
     super::register(&mut catalog)?;
     let mut options = catalog.build_options();
     options.realize.media.insert("firmware", image.as_slice());
-    crate::machine::build("w65c816-test.machine", src, catalog.registry(), &options)
+    rsemu_core::machine::build("w65c816-test.machine", src, catalog.registry(), &options)
 }
 
 #[test]
 fn the_core_runs_on_a_board_built_from_a_machine_file() {
-    use crate::core::clock::GlobalTime;
-    use crate::core::space::MemAttrs;
-    use crate::core::value::Width;
+    use rsemu_core::clock::GlobalTime;
+    use rsemu_core::space::MemAttrs;
+    use rsemu_core::value::Width;
 
     let mut m = board(BOARD).expect("the board builds");
     // A millisecond at 1 MHz: a thousand cycles, about 125 trips round a

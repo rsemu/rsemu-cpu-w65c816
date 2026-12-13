@@ -93,27 +93,6 @@ extern crate alloc;
 /// Package version of this crate, for recording the build alongside a snapshot.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
-// moved out of the rsemu monolith and still names `crate::core::…`,
-// `crate::dev::…` and so on; these resolve those paths to the crates that
-// hold them now. Transitional: the paths can be rewritten to the direct form
-// at leisure.
-#[allow(unused_imports)]
-use rsemu_core as core;
-#[allow(unused_imports)]
-use rsemu_core::host;
-#[allow(unused_imports)]
-use rsemu_core::machine;
-#[allow(unused_imports)]
-pub(crate) mod cpu {
-    pub(crate) use crate as w65c816;
-}
-#[allow(unused_imports)]
-pub(crate) mod dev {
-    pub(crate) use rsemu_core::dev::*;
-    pub(crate) use rsemu_core::dt::fdt;
-}
-
 pub mod disasm;
 mod exec;
 pub mod gdb;
@@ -128,19 +107,19 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{
+use rsemu_core::device::{
     CycleGate, Device, DeviceClass, ExportId, Initiator, PropertySpec, RealizeCtx, ResetKind,
     SinkPin,
 };
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::registry::Registry;
-use crate::core::sched::{Budget, Consumed, ExitFlag, TickCursor};
-use crate::core::space::{AddressSpace, MemAttrs, RequesterId};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{self, AtomicBool, AtomicU32, LockRank, Ordering};
-use crate::core::value::Width;
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::registry::Registry;
+use rsemu_core::sched::{Budget, Consumed, ExitFlag, TickCursor};
+use rsemu_core::space::{AddressSpace, MemAttrs, RequesterId};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{self, AtomicBool, AtomicU32, LockRank, Ordering};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink};
 
 use exec::{Exec, State};
 
@@ -353,7 +332,7 @@ pub struct BusCycle {
 /// address decoder, not about the CPU. So the CPU asks.
 ///
 /// Published by a board device as [`ExportId::ACCESS_TIMING`], in an
-/// [`Export::Opaque`](crate::core::device::Export::Opaque) holding a
+/// [`Export::Opaque`](rsemu_core::device::Export::Opaque) holding a
 /// [`TimingPort`], and named by the core's `timing` property.
 ///
 /// # The contract
@@ -400,7 +379,7 @@ pub(crate) struct Lines {
     /// nothing new through the hot path — and because it is not guest state:
     /// [`Lines::snapshot`] and [`Lines::restore`] leave it alone, so it is in
     /// no snapshot, not in the state hash, and survives a reset.
-    exceptions: crate::core::trace::Exceptions,
+    exceptions: rsemu_core::trace::Exceptions,
 }
 
 impl Default for Lines {
@@ -414,7 +393,7 @@ impl Default for Lines {
             abort_sampled: AtomicBool::new(false),
             abort_latch: AtomicBool::new(false),
             reset_req: AtomicBool::new(false),
-            exceptions: crate::core::trace::Exceptions::new(2 * Lines::EXC_SOURCES),
+            exceptions: rsemu_core::trace::Exceptions::new(2 * Lines::EXC_SOURCES),
         }
     }
 }
@@ -453,7 +432,7 @@ impl Lines {
 
     /// Every sequence run so far: `brk`, `cop`, `irq`, `nmi`, `abort` for
     /// native mode, the same with `.emulation` after them for emulation mode.
-    fn exception_report(&self) -> Vec<crate::core::trace::ExceptionCount> {
+    fn exception_report(&self) -> Vec<rsemu_core::trace::ExceptionCount> {
         self.exceptions.report(|code| {
             let (name, asynchronous) = match code % Lines::EXC_SOURCES {
                 Lines::EXC_BRK => ("brk", false),
@@ -909,14 +888,14 @@ pub static CLASS: DeviceClass = DeviceClass {
 };
 
 /// Register the 65C816 core with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `cpu-w65c816`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `cpu-w65c816`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("cpu-w65c816", crate::VERSION, |c| {
         c.add_gdb_arch(&gdb::W65C816);
         c.add_classes(register_classes, bind, [schema()])?;
@@ -945,7 +924,7 @@ pub fn register_classes(reg: &mut Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the step is already registered.
-pub fn migrations(migrations: &mut crate::core::state::Migrations) -> Result<()> {
+pub fn migrations(migrations: &mut rsemu_core::state::Migrations) -> Result<()> {
     migrations.register(CLASS.name, 1, |r, out| {
         let body = r.take(r.remaining())?;
         let lines = body
@@ -965,7 +944,7 @@ impl Device for W65c816 {
         &CLASS
     }
 
-    fn exceptions(&self) -> Option<Vec<crate::core::trace::ExceptionCount>> {
+    fn exceptions(&self) -> Option<Vec<rsemu_core::trace::ExceptionCount>> {
         Some(self.lines.exception_report())
     }
 
@@ -1119,8 +1098,8 @@ impl Initiator for W65c816 {
     }
 }
 
-impl crate::machine::Instance for W65c816 {
-    fn bind(&self, ctx: &crate::machine::BindCtx<'_>) -> Result<()> {
+impl rsemu_core::machine::Instance for W65c816 {
+    fn bind(&self, ctx: &rsemu_core::machine::BindCtx<'_>) -> Result<()> {
         let space = ctx.space().ok_or_else(|| Error::Config {
             at: String::from(ctx.path()),
             message: String::from(
@@ -1149,7 +1128,7 @@ impl crate::machine::Instance for W65c816 {
 /// # Errors
 ///
 /// If the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS.name, |props| {
         Ok(Arc::new(W65c816::from_props(props)?))
     })
@@ -1157,8 +1136,8 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 
 /// What the validator should know about `cpu.w65c816`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS.name)
         .prop(PropSchema::new("engine", ValueKind::Str).values(&["interp"]))
         .prop(PropSchema::new("rdy", ValueKind::Link))
