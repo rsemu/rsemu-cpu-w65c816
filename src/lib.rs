@@ -1,4 +1,7 @@
 //! The WDC W65C816S — a cycle-accurate interpreter.
+
+// Keep the summary when this component is disabled. The links below need its API.
+#![cfg(feature = "cpu-w65c816")]
 //!
 //! The 16-bit successor to the 65C02, and the CPU of the SNES (as the core of
 //! Ricoh's 5A22) and the Apple IIGS. A separate core rather than a
@@ -84,7 +87,6 @@
 //! oracle for the bus traces. No emulator source was consulted. See
 //! `docs/cpu/65816.md`.
 
-#![cfg(feature = "cpu-w65c816")]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 

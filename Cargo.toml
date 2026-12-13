@@ -34,7 +34,7 @@ exclude = [
 ]
 
 [dependencies]
-rsemu-core = { version = "0.2.3", default-features = false }
+rsemu-core = { version = "0.2.3", default-features = false, optional = true }
 
 [dev-dependencies]
 rsemu-core = { version = "0.2.3", features = ["test-support"] }
@@ -52,14 +52,14 @@ default = ["std", "cpu-w65c816"]
 # charged through a board-supplied timing hook (the SNES's 6/8/12 master-clock
 # access speeds), plus a disassembler generated from the same table. Adds no
 # dependencies and is `no_std + alloc`.
-cpu-w65c816 = []
+cpu-w65c816 = ["dep:rsemu-core"]
 
 # Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
 # every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
-std = ["rsemu-core/std"]
+std = ["rsemu-core?/std"]
 
 # `core`'s `trace`, forwarded: the code here names it.
-trace = ["rsemu-core/trace"]
+trace = ["rsemu-core?/trace"]
 
 [lints.rust]
 # Scoped `#[allow(unsafe_code)]` only in the subsystems rsemu's CLAUDE.md lists.
